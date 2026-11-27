@@ -233,6 +233,11 @@ details or activate an action. Back closes a dialog or returns to a parent
 report page; it never exits the app from its root. Use Home to return to the dashboard.
 **Authorize local ADB** uses the existing localhost-only ADB connection;
 the scanner's fixed, read-only probes never change display or audio settings.
+The scan also checks for the TV picture backlight setting (`picture_backlight`,
+0–100). If it exists, **Test TV backlight** asks first, changes the backlight for
+2 seconds over local ADB, restores it, and asks whether the screen changed.
+Only a confirmed **Yes** makes a contribution declare `backlight: "jvc-picture"`,
+which turns on the Control Centre backlight slider for that model.
 Unsuccessful probes are marked unavailable. Codec limits, key presence and
 audio-policy declarations are observations, not playback or key-delivery tests.
 SurfaceFlinger timing, when available for the profiler's own surface, is
@@ -268,7 +273,8 @@ Back or Settings flips back to the same app and page. When Eclipse receives Home
 while app settings is open, it completes the return flip before going Home.
 Inputs and external Android apps retain their own settings behavior.
 App Settings opens on **Tile**, with pinning, title, icon, colour, live thumbnail
-and visibility options. Inputs keep Channel Mapping in a separate **Input** tab;
+and visibility options. Its footer's **Set for all users** copies those Tile settings
+to every user profile; it reads "Applied" once every user matches. Inputs keep Channel Mapping in a separate **Input** tab;
 other bundle-specific options use an **App** tab when present. Music, Movies
 and Shows put their layout choices in **View** (eye icon) and keep **Refresh library**
 in the left pane's footer below the tabs; Marketplace keeps **Refresh catalog** there
@@ -359,8 +365,8 @@ last-frame flash on the JVC.
 Now playing, Media volume, and Connected to have no static separator below
 them; focus underlines and footer dividers remain visible.
 Bottom-aligned action rows in Settings, Control Centre, and Marketplace use
-the same vertical spacing as Control Centre's **Close app**, **Settings**, and
-**Sleep** shortcuts.
+the same vertical spacing as Control Centre's **Close app** and **Settings**
+shortcuts.
 Right-pane footer dividers stay within the right pane and fade outward from the center.
 Marketplace listing details scroll smoothly with repeated remote presses.
 The Marketplace's Blu-ray, CD and DVD tiles map manually to a TV passthrough
@@ -378,6 +384,9 @@ In **Control Centre → Network**, the current Wi-Fi network appears under
 **Connected to**, not in **Nearby**. Nearby networks are listed without checkboxes.
 **Now playing** appears only when a media session offers a playback control
 that Control Centre can show. **Close app** remains available over an app.
+**Control Centre → Power** is a tab with **Sleep**, **Power off** and **Restart**.
+Power off and Restart run `svc power shutdown` / `svc power reboot` through Local ADB
+controls; without local ADB they open Android's power menu instead.
 
 ## JVC G24 Control Centre backlight
 
@@ -462,9 +471,85 @@ interface capability.
 
 ## Music
 
+Music, Movies and Shows have **New** and **Suggested** tabs above their existing
+library sections. A fresh Eclipse launch starts each app on New, the first tab.
+Within that Eclipse session, reopening an app restores its tab, selected item,
+scroll position and detail-page stack independently for each user and media app.
+This navigation is kept only in memory, never across Eclipse launches.
+Across Eclipse, sidebar tabs open their pages as Up/Down moves focus onto them.
+Right or Select enters the displayed page. Footer actions, including Now playing,
+remain Select-only; focusing them does not open a page or trigger an action.
+The complete video-library tabs are labelled **All movies** and **All shows**;
+the app names remain Movies and Shows.
+New uses known library-added dates from the last 30 days, newest first:
+Music shows albums and songs, Movies shows movies and collections, and Shows
+shows series and episodes. Albums are square, movies/series/collections are
+portrait, and episodes reuse the episode selector's landscape coverflow.
+Coverflows use gentler cascading scales and extend beyond the screen's right
+edge when enough items remain, rather than ending halfway across the pane.
+Discovery advances its carousel and vertical scroll on every normal draw frame,
+with the same soft pane-edge fades as the episode selector. Up/Down moves between
+shelves (and through the three song rows); Left/Right moves the focused coverflow
+or song column without needing to open a detail page first.
+Songs appear in horizontally scrolling, three-high columns, ranked top-to-bottom
+before moving to the next column. Coverflows are limited to 20 items and song
+shelves to 60. Album/collection creation dates are used where available;
+otherwise local groups use their earliest track/movie added date, so an added
+bonus track does not make an old album new.
+Discovery artwork uses the same rounded-corner radius for small song covers and
+full-size covers, with the standard focus outline around the selected artwork.
+Coverflow shelves have additional space below their titles/subtitles.
+
+Suggested offers frequently played music, more albums from recently played
+artists, video continuation, and up to two director shelves from recently
+watched titles on the same connected source. Shows also offer newly added,
+unwatched next episodes of shows already started; an older unwatched episode
+is never skipped to promote a newer one. Selecting a specific episode keeps
+that episode selected even when Jellyfin returns a different Next Up item.
+Missing history, credits or dates do not produce invented recommendations.
+Recommended genres appear below the first More from shelf (or after the other
+suggestions if there is no More from shelf). They are ranked by actual playback
+frequency and rendered as a horizontal row of square Phosphor-icon tiles, not
+a coverflow. Selecting a genre browses its songs, movies or shows; Back restores
+the selected genre tile. Missing genre tags or playback history omit this shelf.
+Refreshing a library does not change shelves while browsing them; pending
+updates apply on returning to the sidebar, retaining focused items where possible.
+Opening an album, collection or detail page adds a breadcrumb level and Back
+restores the discovery shelf and its horizontal/vertical position.
+
+Playback history is saved separately for each Eclipse user and media app,
+including local media and connected music sources. A play counts after 30
+seconds of music or 60 seconds of video, or half the duration for shorter
+items (at least one second). Paused/buffering time and seek jumps do not count;
+near-end completion requires meaningful playback. Saved counts are merged
+with server counts using the greater value, not added together. Home settings
+reset leaves playback history intact; deleting a user removes their history.
+
 App Settings separates tile customisation into a **Tile** tab. Music's **View**
 tab offers independent **Artists layout**, **Albums layout** and
-**Playlists layout** choices: **List** (the default) or **Grid**, saved per user.
+**Playlists layout** choices: **List** or **Grid**, saved per user. Artists and
+Albums default to Grid; Playlists default to List.
+The **View** tab also has independent **sort** rows for each
+section, saved per user. Layout rows come first in the library sidebar's order,
+followed by a horizontal separator and the sorting rows in the same order.
+Layout and sorting rows use their section's sidebar icon; Refresh library is
+anchored in the left pane's bottom footer using the shared footer spacing.
+Select advances the sort choice; Left cycles backwards. Right focuses the
+row's direction button: Select toggles ascending (Phosphor Regular sort-ascending,
+pointing down) and descending (sort-descending, pointing up), and Left returns
+to the sort choice. In A–Z order, number-leading names
+follow Z; descending reverses that order. Direction is unavailable for
+Random and Original order. Layout rows still use Left/Right or Select.
+Music's **Tracks sort** applies inside its artist, album and playlist pages:
+Original order (default), Track Name, Random, Album, Album Artist, Artist,
+Date Added, Date Played, Play Count, Release Date or Runtime. Original order
+preserves album track numbers and the saved playlist order; sorting never rewrites
+a playlist or changes the currently playing queue. Playlists can be sorted by
+Name, Random, Date Added, Date Playlist Updated, Release Date or Runtime.
+Artists and Albums offer Name, Random, Date Added, Date Played, Play Count,
+Release Date and Runtime. Dates and play counts for these grouped sections come
+from their tracks; Runtime is the combined track duration. Existing playlists
+without saved creation/update dates sort after those with dates.
 Grids show five columns; Songs always use a list. Open an artist, album or playlist for Marketplace-style
 details: artwork, title and information on the left, and tracks on the right.
 Album details use square artwork.
@@ -482,6 +567,15 @@ and person and studio images in the same way.
 Selecting an artist shows their albums first, using the Albums layout setting;
 selecting an album opens its full track list. Back restores the album selection
 and scroll position, then the original artist selection.
+Album pages have a movie-style header above the existing numbered song list:
+Jellyfin's album logo (or the album artist's logo) at the top right, followed by
+the album description. Up from the first song focuses the description; Select
+opens it in full, Up/Down scroll, and Back or Select closes it. The header scrolls
+away with the songs. An album backdrop takes precedence over an artist backdrop;
+this is a separate, gently fading layer above the now-playing background, using
+the configured background opacity. Without those assets, the album title and
+artist are shown and the existing background remains. Local and Navidrome albums
+keep their title and track list when album descriptions or these assets are unavailable.
 Back restores the previous collection selection and scroll position.
 Artists use the source's plural artist credits, so collaborations appear under
 each contributing artist rather than a combined display name. Sources without
@@ -492,7 +586,8 @@ While Music plays, its Live Thumbnail shows artist photographs with slow Ken
 Burns movement and crossfades between distinct images. Artist images from all
 credited artists are considered. If none are available, album artwork is used.
 The same slideshow timeline continues through the tile expansion into Music,
-where it appears at 25% opacity behind the focus glow. Pause hides the live
+where it appears at the **Background opacity** set in Settings → Appearance
+(25% by default) behind the focus glow. Pause hides the live
 artwork; resuming fades it back in. Starting playback fades artwork in, and
 artwork changes crossfade over one second, retaining the previous image during
 buffering and image loading. Songs sharing an artist gallery keep its continuous
@@ -595,6 +690,8 @@ playlist. Playlists are stored locally and do not modify the source files.
 Music, Movies and Shows report Jellyfin playback to the server (start, every ten
 seconds, on pause, resume and seek, and on stop), so Jellyfin's resume points,
 played state and watch/listen history stay in sync with other Jellyfin clients.
+Jellyfin connections and playback requests identify Eclipse using the installed
+app version, so the server dashboard shows the correct client version.
 An episode that Jellyfin has partly watched resumes from its saved position
 (movies offer Play or Resume on their information page); one marked played starts from the beginning. Eclipse waits up to 1.5
 seconds for that position before starting the video. Reports run in the background,
@@ -616,8 +713,22 @@ to Music.
 - **Shows:** Choose a list or five-column portrait-poster grid (the default).
   Shows that share a name (such as an original and its remake) stay separate.
   Selecting a show opens its information page (below); Back restores the show selection and scroll.
-- **Movies:** Choose a list (the default) or five-column grid independently for
+- **Movies:** Choose a list or five-column grid (the default) independently for
   Movies, Genres and Collections. Movie grids use portrait posters.
+  Each section has its own sort and ascending/descending icon button in **View**.
+  Movies offers Name, Random, Community Rating, Critics Rating, Date Added,
+  Date Played, Parental Rating, Play Count, Release Date and Runtime.
+  Genres and Collections offer Name, Random and combined Runtime.
+  Shows offers Name, Random, Community Rating, Date Show Added,
+  Date Episode Added, Date Played, Parental Rating and Release Date.
+  Show ratings, release dates and creation dates use Jellyfin's series metadata;
+  Date Episode Added and Date Played use the newest dates from its episodes.
+  Parental Rating uses Jellyfin's rating scores, not alphabetical rating labels.
+  All sections default to Name ascending. Missing metadata stays last in either
+  direction; Random remains stable while browsing and refreshing the app.
+  Local files supply their added dates and Music can use Navidrome's available
+  metadata; unsupported source fields stay missing rather than being invented.
+  Sorting changes apply when app settings closes, retaining the focused item.
 
 These layout choices are saved separately for each user.
 
@@ -625,7 +736,12 @@ Allow video/file access to browse Android MediaStore-indexed files on the TV
 and connected storage. Episode names such as `Example.Show.S02E03.mkv`, or
 files inside `TV Shows/Example Show/Season 2/`, appear under Shows. Other
 videos appear in Movies. Local movie folders become collections; Jellyfin
-supplies movie genres and box-set collections. Local videos without genre
+supplies movie genres and box-set collections. The Collections tab shows these
+collections with counts such as "1 movie" or "2 movies", without placeholder
+groups for uncollected movies; those movies
+remain in the Movies tab. Eclipse requests individual Jellyfin movies even when
+the server's collection grouping is enabled, keeping box sets out of the Movies
+tab and their members in the appropriate Collections. Local videos without genre
 metadata appear under Uncategorised. Jellyfin movies show their release year when
 available. Movies and Shows use server sort titles where available, and Music
 uses them for songs, albums and artists; otherwise titles are used. Movie
@@ -697,14 +813,25 @@ first or last chapter, or for videos without chapters, they move to the
 previous or next video. Subtitles
 opens a menu of the video's subtitle tracks plus Off; it is dimmed when the
 video has none. The choice is remembered and applied to later videos, matched
-by language and then by track position. Picture switches between Letterbox (the whole picture, with
-bars for other aspect ratios) and Fill (cropped to cover the screen), and is
-remembered. Video mode switches between Bright (tunnelled playback on the
+by language and then by track position. Picture cycles through **Letterboxed**
+(the default, preserving the whole picture), **Crop** (uniformly scaled to fill,
+cropping the excess), **Stretch** (fills the display without preserving aspect
+ratio), and **Controls**. Letterboxed uses Phosphor Regular inward vertical
+arrows for top/bottom bars and horizontal arrows for side bars; Crop, Stretch
+and Controls use the crop, frame-corners and video icons.
+The picture choice is saved per user and per movie or series (shared by its
+episodes), including across Eclipse launches. It does not change Home's preview.
+Controls fits the video above a shorter, permanently visible controls and
+progress panel, centred horizontally and aligned to the display's top edge.
+After inactivity only the animated focus glow and Back chevron fade away;
+the first remote press wakes those decorations without performing an action.
+Back while the decorations are hidden returns to the library.
+Video mode switches between Bright (tunnelled playback on the
 TV's hardware video plane, below) and Smooth (Media3 without tunnelling), and is
 also remembered: the TV's tunnelled decoder drops frames on some files, and
 Smooth plays them at their full frame rate at the cost of the graphics plane's
 dimmer picture. Back closes the subtitles menu, then hides the controls; with the
-controls hidden it returns to the library. Controls hide while watching, sliding
+controls hidden it returns to the library. In the other picture modes, controls hide while watching, sliding
 in and out from the bottom edge of the screen. Video soundtracks get a
 loudness lift that raises quiet dialogue without clipping loud scenes: with
 Media3, surround soundtracks are mixed to stereo with the centre (dialogue)
@@ -850,19 +977,31 @@ is still registered. If that happens, re-enable Remote overrides from
 also under **Permissions**. The remote button mapper is under **Devices**.
 
 Every **Permissions** row (Remote overrides, Quick access now playing, Local
-folders & files, Local ADB controls) is an on/off checkbox showing whether
-access is currently granted. Android only lets you grant or revoke the first
-three yourself, so selecting them opens the matching Android setting; Local ADB
-controls opens its own setup. **Local
+folders & files, Local ADB controls, Modify system settings, Turn screen on,
+Install unknown apps, Location) is an on/off checkbox showing whether
+access is currently granted. Android only lets you grant or revoke most of these
+yourself, so selecting them opens the matching Android setting; Local ADB
+controls opens its own setup. With local ADB enabled, **Modify system settings**,
+**Install unknown apps** and **Turn screen on** switch directly with `appops set
+--user <Eclipse's user>`. This matters on TVs with a second Android user, where
+TV Settings can apply the switch to the wrong user. Android 13 and older always
+allow Turn screen on, so it shows as on. **Local
 folders & files** asks for storage access directly the first time, and the
 checkboxes update when you come back.
 
-The Settings sidebar lists Appearance, Apps, Devices, Network, Permissions, and Users
-alphabetically, with **Android Settings** and **About** in the sidebar footer. Its sizing
+The Settings sidebar lists Appearance, Apps, Connections, Devices, Display, Network,
+Permissions, Sound, and Users alphabetically, with **About** and then **Android Settings**
+in the sidebar footer. Its sizing
 and separator spacing match **Display settings** in Control Centre.
 Settings opens with focus on **Appearance**, the first sidebar entry.
+Appearance's **Background opacity** (0–100% in 5% steps, 25% by default, per user)
+sets how strongly the full-screen artwork behind Music and movie and show detail
+pages shows through. Glows and gradients are dithered to reduce banding on 8-bit panels.
 
-**About** shows the Eclipse version and a **Check for updates** row. It reads
+**About** shows the Eclipse version and a **Check for updates** row, and the
+left pane reads "Made by a kiwi in New Zealand". Before checking, Eclipse makes
+sure **Install unknown apps** and **Modify system settings** are on: local ADB
+turns them on, otherwise Settings opens **Permissions** at the missing row. The check reads
 the latest published release from
 [github.com/OnishaX/Eclipse-TV](https://github.com/OnishaX/Eclipse-TV/releases),
 compares its tag (for example `v1.3`) with the installed version, and reports
@@ -922,25 +1061,67 @@ returning to the same profile. Manage users in **Settings → Users** after sign
 
 **Show users on startup** in **User switcher** is off by default. When on,
 Eclipse opens the user picker on TV startup, wake, or when the launcher restarts after an app update. When off, Eclipse continues
-the current session without showing the picker, unless the previous session
+the current session with the Welcome animation on every cold launch and TV wake,
+without showing the picker, unless the previous session
 was signed out. Back and Home do not restore a signed-out session.
+Returning Home from an app during an existing session does not replay Welcome.
+During Welcome, Eclipse checks GitHub for a newer compatible release without
+delaying the greeting or Home. If one is available, a stock Android toast appears
+only once Home has finished appearing: “Eclipse (version) is now available.
+Update via Settings > About”. An offline or failed background check is logged
+without interrupting startup; Settings > About still provides a manual check.
 
 Under **Settings → Apps**, **Unhide apps & inputs** lists only hidden Eclipse
 apps, TV inputs, and Android apps for the current user. Select a tile once to
 restore it. **Map TV inputs** changes port assignments, and live previews are
 controlled per input through **Tile settings → Live Thumbnail**.
-On a fresh installation, choose Eclipse as the default Home app and enable
-**Eclipse remote shortcuts** in Accessibility settings when prompted. Eclipse
-then guides you through remote button mapping,
-the first user (with an optional PIN), and a Home layout. The initial Select
+
+**Settings → Apps → Android apps** lists every installed Android package, including
+system bloatware. Apps are grouped by the second part of their package name
+(for example, `com.google.android.youtube` is under **Google** and `org.videolan.vlc`
+is under **Videolan**). Selecting an app opens an info page:
+- **Left pane:** the app's icon and version, with **Enabled** and **Uninstall**
+  in the footer.
+- **Right pane:** the full package name at the top under a divider, then
+  **Force stop** and checkboxes for the app's runtime **Permissions**.
+
+These changes use Eclipse's local ADB connection
+(`am force-stop`, `pm enable`/`pm disable-user --user 0`, `pm grant`/`pm revoke`,
+`pm uninstall --user 0`), so they work even when Android Settings greys them out.
+If local ADB isn't set up, Eclipse offers to set it up first. Uninstalling a system
+app removes it only for the current TV user; it returns after a factory reset.
+Eclipse itself and core packages it needs (System UI, Android System, Shell,
+Settings Storage, Package Installer, Permission Controller) can't be changed.
+
+On a fresh installation, setup is five guided steps, each with one main action:
+1. **Make Eclipse your Home screen.**
+2. **Turn on remote shortcuts** (the **Eclipse remote overrides** accessibility
+   service). Eclipse opens Android TV's own Accessibility screen; the generic
+   Android action only reaches Google's "no app can do that" placeholder on TVs. Steps 1 and 2
+   continue by themselves when you return from Android's settings.
+3. **Your TV**: Eclipse downloads the Marketplace compatibility profile for this
+   exact model and firmware. If that profile supports TV backlight control and
+   Eclipse doesn't have it yet, turn on **Network debugging** in Developer options
+   and choose **Connect**, then **Allow** on the TV. Eclipse uses the TV's own ADB
+   to run one fixed command, `pm grant <eclipse> android.permission.WRITE_SECURE_SETTINGS`,
+   and then turns ADB (USB and wireless debugging) off again. If no profile exists,
+   Eclipse uses standard Android TV behaviour. If the Marketplace can't be reached,
+   choose **Try again** or **Skip for now**.
+4. **Map your remote**: press each button as it's shown.
+5. **About you**: your name, an optional PIN, and your Home layout. The initial Select
 press has no timeout and is also mapped. Other unavailable remote buttons are
 skipped after 15 seconds; mapping can be adjusted later in
 **Settings → Devices**. Setup resumes after interruption.
 Outside Eclipse, Settings retains its normal behavior, and a mapped Back button
 performs Android Back. Some TV firmware intercepts buttons before
 Android can deliver them to Eclipse.
-Some devices may still launch another Home app even after selecting Eclipse;
-check the device's Home settings if setup reports this.
+On Google TV firmware the built-in launcher (and its setup recovery screen)
+declares a higher Home priority than Eclipse. Android 11 then ignores the chosen
+Home app, so Home keeps opening Google TV even after Eclipse is selected. Step 1
+detects this, names the built-in Home apps, and offers **Turn off built-in Home**:
+after a confirmation page and **Allow** on the TV (with **Network debugging** on),
+Eclipse runs `pm disable-user --user <user> <package>` for exactly those apps
+through the TV's own ADB. They can be re-enabled in Android Settings → Apps.
 Settings and Marketplace are favourites by default. Existing users keep their
 saved favourites. The Android Settings app tile is always hidden, while the
 Android Settings shortcuts remain available.
@@ -950,3 +1131,59 @@ existing users keep their current app visibility.
 The Coverflow drawer shows only non-favourites, without a favourites separator;
 standalone Grid and List layouts retain their sections.
 
+
+## Orbit
+
+[Orbit](https://github.com/OnishaX/Eclipse-Orbit) is Eclipse's self-hosted
+local server, run with Docker, with a web dashboard for paired devices.
+Settings backup and Marketplace sync are not yet available; roaming user sync
+is experimental.
+Choose **Add device to Orbit** to show a QR code on the TV. Scan it with a phone
+to approve the TV, and the TV finishes setup by itself.
+
+- **Onboarding:** step 5, after remote mapping and before **About you**. Eclipse
+  searches the network for Orbit (UDP 7341), or you can enter its address. You can
+  skip this step and add the TV later.
+- **Settings › Connections › Eclipse Orbit:** add this TV, see which server it belongs to, or choose
+  **Remove from Orbit**.
+  **Refresh** in the left-pane footer reloads server information and immediately
+  syncs linked users. It runs only on Select; conflicts still require an explicit
+  choice in the user's Eclipse connection settings.
+
+The device token is stored encrypted and shared by all Eclipse users on the TV.
+[OrbitClient.kt](app/src/main/java/com/example/eclipse/OrbitClient.kt) handles discovery and pairing,
+and [QrCodeImage.kt](app/src/main/java/com/example/eclipse/QrCodeImage.kt) draws the code.
+In the Orbit dashboard, assign existing users to the TV. Under **Settings ›
+Connections › Eclipse Orbit › server name**, set the same strong passphrase on
+each TV and use **Add users** to import assigned users as separate TV users.
+To link or disconnect an existing TV user, open **Settings › Users › user ›
+Connections › Eclipse**. PIN-protected local users require authentication
+before linking. Choose which settings to keep when prompted; an imported
+user without an Orbit profile has no PIN.
+
+When creating a TV user, **Connect to Eclipse Orbit** defaults on if the TV is
+paired. It creates a new Orbit account using that user's settings; it does not
+link an existing Orbit user. If account creation fails, the TV user is kept
+locally and can retry from their Eclipse connection settings. This requires an
+Orbit server with device account creation support.
+
+The passphrase is remembered securely for the pairing and forgotten when the TV
+leaves Orbit. Linked users sync while the Eclipse launcher activity is running;
+remote changes wait until Home is safe to update, and conflicts require an
+explicit choice. Sync does not run while another app has stopped the launcher.
+Jellyfin server addresses/names and the linked user's sign-ins sync inside the
+passphrase-encrypted profile. Each TV re-encrypts tokens in its Android Keystore;
+tokens are never stored as plaintext by Orbit. Imported server addresses are
+merged with the TV's existing servers, and other local users' sign-ins are untouched.
+When synced Jellyfin connections exist, Eclipse automatically installs its bundled
+Jellyfin plugin so the server settings and user sign-ins appear in Settings.
+Refresh also repairs a missing plugin for connections that are already in sync.
+Signing out of Jellyfin syncs for that linked user without removing a server used
+by someone else. Update all participating TVs to a build supporting this expanded
+profile format; older builds cannot read it. Legacy profiles remain importable.
+A TV updated from an older build keeps its Jellyfin sign-ins even if another TV
+saved the newer format first: it takes Orbit's newer settings, adds its sign-ins,
+and uploads the result instead of reporting a conflict.
+Other device-specific connections and media sign-ins are not included. This feature
+is experimental; keep local copies of important settings. Use HTTPS to protect
+device tokens in transit.
