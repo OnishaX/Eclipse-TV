@@ -1110,8 +1110,12 @@ On a fresh installation, setup is five guided steps, each with one main action:
 4. **Map your remote**: press each button as it's shown.
 5. **About you**: your name, an optional PIN, and your Home layout. The initial Select
 press has no timeout and is also mapped. Other unavailable remote buttons are
-skipped after 15 seconds; mapping can be adjusted later in
-**Settings → Devices**. Setup resumes after interruption.
+skipped after 15 seconds, both during setup and when remapping in
+**Settings → Devices**. Unmapped keys keep their Android key codes.
+Setup resumes after interruption.
+Use **Android settings** in the onboarding footer to open the TV's settings
+without completing setup. During remote mapping, select the footer with a
+pointer or hold Back; mapping restarts when you return.
 Outside Eclipse, Settings retains its normal behavior, and a mapped Back button
 performs Android Back. Some TV firmware intercepts buttons before
 Android can deliver them to Eclipse.
@@ -1136,14 +1140,20 @@ standalone Grid and List layouts retain their sections.
 
 [Orbit](https://github.com/OnishaX/Eclipse-Orbit) is Eclipse's self-hosted
 local server, run with Docker, with a web dashboard for paired devices.
-Settings backup and Marketplace sync are not yet available; roaming user sync
-is experimental.
+Encrypted user backup/restore and roaming user sync are experimental.
 Choose **Add device to Orbit** to show a QR code on the TV. Scan it with a phone
 to approve the TV, and the TV finishes setup by itself.
 
 - **Onboarding:** step 5, after remote mapping and before **About you**. Eclipse
   searches the network for Orbit (UDP 7341), or you can enter its address. You can
-  skip this step and add the TV later.
+  skip this step and add the TV later. After pairing, choose **Restore all Orbit
+  users** (explicitly assigns them to this TV), **Restore only assigned users**,
+  or **Set up without restoring**. Enter the same backup passphrase, code or PIN
+  used on the other TV. A new Orbit server asks you to set and confirm one instead.
+  **Remember passphrase on this TV** controls secure storage for ongoing sync.
+  Restore keeps local users, preserves imported PINs and profile colours, and opens the user switcher
+  rather than replacing restored layouts with new-user defaults. Failed restores
+  can be retried without duplicating users.
 - **Settings › Connections › Eclipse Orbit:** add this TV, see which server it belongs to, or choose
   **Remove from Orbit**.
   **Refresh** in the left-pane footer reloads server information and immediately
@@ -1171,7 +1181,7 @@ The passphrase is remembered securely for the pairing and forgotten when the TV
 leaves Orbit. Linked users sync while the Eclipse launcher activity is running;
 remote changes wait until Home is safe to update, and conflicts require an
 explicit choice. Sync does not run while another app has stopped the launcher.
-Jellyfin server addresses/names and the linked user's sign-ins sync inside the
+Jellyfin and Navidrome server addresses/names and the linked user's sign-ins sync inside the
 passphrase-encrypted profile. Each TV re-encrypts tokens in its Android Keystore;
 tokens are never stored as plaintext by Orbit. Imported server addresses are
 merged with the TV's existing servers, and other local users' sign-ins are untouched.
@@ -1184,6 +1194,17 @@ profile format; older builds cannot read it. Legacy profiles remain importable.
 A TV updated from an older build keeps its Jellyfin sign-ins even if another TV
 saved the newer format first: it takes Orbit's newer settings, adds its sign-ins,
 and uploads the result instead of reporting a conflict.
-Other device-specific connections and media sign-ins are not included. This feature
-is experimental; keep local copies of important settings. Use HTTPS to protect
-device tokens in transit.
+Eclipse TV 1.5.4 backups also include Marketplace installation recipes and each user's Home
+layout, tile order and customisations. Onboarding downloads bundles through the
+normal Marketplace validator; packaged bundles are enabled locally. Compatibility
+packs are never restored, and hardware inputs without a binding on the new TV are
+not installed. Port mappings and USB folder permissions remain device-specific.
+Download recipes are retained for unsupported inputs so this TV does not erase
+them from another TV's backup. Uninstalling a bundle removes its saved recipe.
+Third-party downloads installed before source URLs were recorded must be
+reinstalled from their pinned GitHub URL before they can be backed up.
+Existing backups remain importable, but cannot restore downloads or Navidrome
+connections that were never saved; sync the source TV with this build first.
+All-user restore also requires Orbit 0.1.2 or newer.
+This feature is experimental; keep local copies of important settings. Use HTTPS
+to protect device tokens in transit.
