@@ -1,5 +1,17 @@
 # Eclipse Android TV
 
+## Installation hotfix: Eclipse 1.6.1
+
+Use [Eclipse 1.6.1](https://github.com/OnishaX/Eclipse-TV/releases/tag/v1.6.1)
+for required-app and Marketplace installations. It allows the correctly signed
+bundled keyboard through the local-ADB installer and explicitly installs APKs
+for the Android user running Eclipse. Some TVs otherwise retain an app only
+under a different Android user, reporting installation success while Eclipse
+cannot find it.
+
+Install over the existing launcher without uninstalling. Companion apps and
+Orbit remain at 1.6; their published APKs and server format are unchanged.
+
 ## Eclipse 1.6
 
 Download the signed [Eclipse 1.6 APK](https://github.com/OnishaX/Eclipse-TV/releases/tag/v1.6)
