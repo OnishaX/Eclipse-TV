@@ -1,5 +1,29 @@
 # Eclipse Android TV
 
+## Eclipse 1.6
+
+Download the signed [Eclipse 1.6 APK](https://github.com/OnishaX/Eclipse-TV/releases/tag/v1.6)
+and install it over Eclipse without uninstalling; existing data is preserved.
+The universal APK supports 32-bit and 64-bit Android TVs.
+
+- Mic / Search searches the current Eclipse media app or Marketplace; on Home,
+  it searches apps. Update installed companion apps from Marketplace as well.
+- Both onboarding and **Settings > Devices > Button mapping** include Mic / Search.
+  Home remains the final mapping step.
+- On TVs that intercept Mic before delivering a key event, Eclipse can handle
+  the system search action instead. Choose Eclipse if Android offers a handler
+  picker. Disabling Google Assistant alone does not expose a normal key event.
+- The keyboard has no particle backdrop, wraps horizontal focus across rows,
+  and uses a black background fading from 95% opacity at the top to 100% below.
+- Matching Settings, Marketplace and keyboard APKs are bundled with the launcher.
+
+[Eclipse Orbit 1.6](https://github.com/OnishaX/Eclipse-Orbit/releases/tag/v1.6)
+uses the same release number and retains its existing server API and data format.
+For installed TVs, check **Settings > About** for the Eclipse update, then use
+**Refresh catalog** in Marketplace and update installed apps.
+
+## Earlier feature documentation
+
 **Marketplace** is a built-in tile in **All Inputs & Apps**. Use the sidebar to
 browse **Featured**, **Apps**, **Inputs**, and **Plugins**. Select a listing
 to open its detail page, with its install or uninstall action focused. Press
