@@ -1,5 +1,27 @@
 # Eclipse Android TV
 
+## Eclipse 1.6.3
+
+Download [Eclipse 1.6.3](https://github.com/OnishaX/Eclipse-TV/releases/tag/v1.6.3).
+Back no longer returns Home from the top level of Settings, Marketplace or the USB
+browser: it plays the blocked sound, and the Home button is the way to leave. Back
+still steps out of pages, details and folders. Inputs with no signal now show
+"Waiting for Signal" with a spinner and keep their icon on the fullscreen view
+until video arrives, and the Cable and Satellite icons are updated.
+
+Update the launcher first, then refresh the Marketplace catalog and update
+Settings, Marketplace and the USB browsers (host version 23). Music, Movies, Shows
+and the Compatibility Profiler are unchanged. Install over the existing launcher
+without uninstalling.
+
+## Companion app connection fix: Eclipse 1.6.2
+
+[Eclipse 1.6.2](https://github.com/OnishaX/Eclipse-TV/releases/tag/v1.6.2) fixes
+"Unknown authority" and "Eclipse and this app must have matching signatures" errors
+in Settings and Marketplace on Android 11+ TVs. Both apps now declare visibility of
+the launcher package as well as its providers. Package IDs and signing keys are
+unchanged; every Eclipse app already used the same certificate.
+
 ## Installation hotfix: Eclipse 1.6.1
 
 Use [Eclipse 1.6.1](https://github.com/OnishaX/Eclipse-TV/releases/tag/v1.6.1)
